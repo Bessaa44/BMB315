@@ -2,19 +2,10 @@ import { useEffect } from 'react';
 import Layout from './components/Layout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import PaperDetailPage from './pages/PaperDetailPage.jsx';
+import PaperFormPage from './pages/PaperFormPage.jsx';
 import PaperListPage from './pages/PaperListPage.jsx';
 import { getUser } from './auth.js';
 import { matchRoute, navigate, useHashPath } from './router.js';
-
-// Henüz yazılmamış ekranlar için geçici yer tutucu (sonraki commit'lerde gerçek ekranlarla değişecek)
-function Placeholder({ title }) {
-  return (
-    <section>
-      <h1>{title}</h1>
-      <p>Bu ekran sonraki adımda eklenecek.</p>
-    </section>
-  );
-}
 
 // Oturum ve role göre yönlendirme kuralları
 function getRedirect(path, route, user) {
@@ -34,9 +25,9 @@ function renderPage(route) {
     case 'detay':
       return <PaperDetailPage id={route.id} />;
     case 'yeni':
-      return <Placeholder title="Yeni Bildiri" />;
+      return <PaperFormPage key="yeni" id={null} />;
     case 'duzenle':
-      return <Placeholder title="Bildiriyi Düzenle" />;
+      return <PaperFormPage key={`duzenle-${route.id}`} id={route.id} />;
     default:
       return (
         <section>
