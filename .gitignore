@@ -1,0 +1,30 @@
+# Bağımlılıklar
+node_modules/
+
+# Derleme çıktıları
+dist/
+build/
+bin/
+obj/
+*.dll
+*.exe
+
+# Ortam değişkenleri ve gizli bilgiler
+.env
+.env.*
+!.env.example
+
+# Günlükler ve geçici dosyalar
+*.log
+npm-debug.log*
+.vite/
+coverage/
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Teslim paketleri
+*.zip
