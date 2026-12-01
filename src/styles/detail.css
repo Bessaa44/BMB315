@@ -1,0 +1,158 @@
+/* Ekran 3: Bildiri detayı */
+
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: 2rem;
+}
+
+.detail__title {
+  margin-bottom: 0.75rem;
+}
+
+.detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.detail section + section {
+  margin-top: 2rem;
+}
+
+.detail__abstract {
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+
+.keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keyword-list li {
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+  background: var(--brand-tint);
+  color: var(--brand-strong);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.author-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.author-list li {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.author-list strong {
+  display: block;
+}
+
+.author-list span {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.review-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review {
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.review__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.review__head h3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}
+
+.review__score {
+  font-weight: 700;
+  color: var(--brand-strong);
+}
+
+.review p {
+  margin: 0 0 0.4rem;
+}
+
+.review time {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.side-card {
+  position: sticky;
+  top: 1rem;
+}
+
+.side-card h2 {
+  font-size: 1.1rem;
+}
+
+.side-card dl {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0 0 1.25rem;
+}
+
+.side-card dt {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.side-card dd {
+  margin: 0.2rem 0 0;
+}
+
+.side-card ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.side-card__actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.muted {
+  color: var(--ink-soft);
+}
