@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import Layout from './components/Layout.jsx';
+import LoginPage from './pages/LoginPage.jsx';
 import { getUser } from './auth.js';
 import { matchRoute, navigate, useHashPath } from './router.js';
 
@@ -25,7 +26,7 @@ function getRedirect(path, route, user) {
 function renderPage(route) {
   switch (route.name) {
     case 'giris':
-      return <Placeholder title="Giriş" />;
+      return <LoginPage />;
     case 'liste':
       return <Placeholder title="Bildiri Listesi" />;
     case 'detay':
