@@ -1,0 +1,55 @@
+/* Ortak bileşenler: durum rozetleri, kart yüzeyi */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Renge ek olarak nokta işareti: durum yalnızca renkle anlatılmaz */
+.badge::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge--info {
+  background: #e3edf9;
+  color: #174a85;
+}
+
+.badge--warn {
+  background: #fdf1d6;
+  color: #7a5200;
+}
+
+.badge--rev {
+  background: #fde5d6;
+  color: #8a3a0c;
+}
+
+.badge--ok {
+  background: #dff3e4;
+  color: #1b6a35;
+}
+
+.badge--danger {
+  background: #fbe0e0;
+  color: #9b1c1c;
+}
+
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
