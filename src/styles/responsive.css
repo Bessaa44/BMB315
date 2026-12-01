@@ -1,0 +1,172 @@
+/* ==========================================================
+   Duyarlı (responsive) düzenlemeler
+   Kırılma noktaları: 64rem (tablet), 48rem (büyük telefon), 30rem (küçük telefon)
+   Bu dosya en son yüklenir, böylece diğer stilleri gerektiğinde ezer.
+   ========================================================== */
+
+/* ---------- Tablet ve altı ---------- */
+@media (max-width: 64rem) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+
+  /* Yan kart içeriğin üstüne alınır, yapışkan davranış kapatılır */
+  .detail aside {
+    order: -1;
+  }
+
+  .side-card {
+    position: static;
+  }
+
+  .toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .toolbar .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Büyük telefon ve altı ---------- */
+@media (max-width: 48rem) {
+  .app-main {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+
+  .app-header__inner {
+    padding: 0.65rem 1rem;
+  }
+
+  .main-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .user-box {
+    margin-left: auto;
+  }
+
+  .user-box__role {
+    display: none;
+  }
+
+  .login {
+    grid-template-columns: 1fr;
+  }
+
+  .login__intro,
+  .login__panel {
+    padding: 1.75rem 1.25rem;
+  }
+
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .page-header .btn {
+    width: 100%;
+  }
+
+  .paper-form fieldset {
+    padding: 1rem 1rem 0.25rem;
+  }
+
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions .btn {
+    flex: 1 1 100%;
+  }
+
+  /* Tablo, her satırı kart gibi gösteren yapıya dönüşür */
+  .table-wrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table th,
+  .data-table td {
+    display: block;
+  }
+
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .data-table tbody tr {
+    margin-bottom: 1rem;
+    padding: 0.4rem 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .data-table th,
+  .data-table td {
+    border-bottom: 0;
+  }
+
+  .data-table tbody th {
+    min-width: 0;
+    padding: 0.7rem 1rem 0.4rem;
+  }
+
+  .data-table td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 1rem;
+    text-align: right;
+  }
+
+  .data-table td::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+}
+
+/* ---------- Küçük telefon ---------- */
+@media (max-width: 30rem) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stats__value {
+    font-size: 1.6rem;
+  }
+
+  .password-row {
+    flex-direction: column;
+  }
+
+  .demo-box li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Hareketi azaltmayı tercih eden kullanıcılar için geçişleri kapat */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
