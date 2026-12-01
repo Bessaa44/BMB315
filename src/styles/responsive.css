@@ -61,7 +61,13 @@
   }
 
   .toolbar {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 0.75rem;
+    padding: 0.9rem 1rem 0.1rem;
+  }
+
+  .toolbar .field {
+    margin-bottom: 0.8rem;
   }
 
   .page-header .btn {
@@ -152,6 +158,14 @@
 
   .stats__value {
     font-size: 1.6rem;
+  }
+
+  .stats li {
+    padding: 0.75rem 0.9rem;
+  }
+
+  .stats {
+    gap: 0.75rem;
   }
 
   .password-row {
