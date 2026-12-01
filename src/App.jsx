@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import Layout from './components/Layout.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import PaperListPage from './pages/PaperListPage.jsx';
 import { getUser } from './auth.js';
 import { matchRoute, navigate, useHashPath } from './router.js';
 
@@ -28,7 +29,7 @@ function renderPage(route) {
     case 'giris':
       return <LoginPage />;
     case 'liste':
-      return <Placeholder title="Bildiri Listesi" />;
+      return <PaperListPage />;
     case 'detay':
       return <Placeholder title="Bildiri Detayı" />;
     case 'yeni':
