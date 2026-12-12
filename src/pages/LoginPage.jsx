@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Field from '../components/Field.jsx';
 import { login } from '../auth.js';
 import { CONFERENCE } from '../config.js';
-import { DEMO_USERS } from '../data/mockData.js';
+import { DEMO_USERS, ROLE_LABELS } from '../constants.js';
 import { navigate } from '../router.js';
 import usePageTitle from '../usePageTitle.js';
 import '../styles/login.css';
@@ -14,8 +14,9 @@ export default function LoginPage() {
   const [sifre, setSifre] = useState('');
   const [sifreGorunur, setSifreGorunur] = useState(false);
   const [hata, setHata] = useState('');
+  const [gonderiliyor, setGonderiliyor] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     if (!eposta.trim() || !sifre) {
@@ -23,13 +24,14 @@ export default function LoginPage() {
       return;
     }
 
-    const user = login(eposta, sifre);
-    if (!user) {
-      setHata('E-posta veya şifre hatalı.');
-      return;
+    setGonderiliyor(true);
+    try {
+      await login(eposta, sifre);
+      navigate('/bildiriler');
+    } catch (err) {
+      setHata(err.message);
+      setGonderiliyor(false);
     }
-
-    navigate('/bildiriler');
   }
 
   function fillDemo(user) {
@@ -104,8 +106,8 @@ export default function LoginPage() {
             )}
           </Field>
 
-          <button type="submit" className="btn btn--primary btn--block">
-            Giriş Yap
+          <button type="submit" className="btn btn--primary btn--block" disabled={gonderiliyor}>
+            {gonderiliyor ? 'Giriş yapılıyor…' : 'Giriş Yap'}
           </button>
         </form>
 
@@ -115,7 +117,7 @@ export default function LoginPage() {
             {DEMO_USERS.map((u) => (
               <li key={u.id}>
                 <span>
-                  <strong>{u.rol === 'yazar' ? 'Yazar' : 'Hakem'}:</strong> <code>{u.eposta}</code>
+                  <strong>{ROLE_LABELS[u.rol]}:</strong> <code>{u.eposta}</code>
                 </span>
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => fillDemo(u)}>
                   Bilgileri doldur

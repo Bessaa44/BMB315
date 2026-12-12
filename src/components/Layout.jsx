@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { CONFERENCE } from '../config.js';
 import { logout } from '../auth.js';
 import { navigate } from '../router.js';
+import { ROLE_LABELS } from '../constants.js';
 
 export default function Layout({ user, path, children }) {
   const mainRef = useRef(null);
@@ -52,7 +53,7 @@ export default function Layout({ user, path, children }) {
               <div className="user-box">
                 <span>
                   <span className="user-box__name">{user.ad}</span>{' '}
-                  <span className="user-box__role">{user.rol}</span>
+                  <span className="user-box__role">{ROLE_LABELS[user.rol] ?? user.rol}</span>
                 </span>
                 <button type="button" className="btn btn--sm btn--on-dark" onClick={handleLogout}>
                   Çıkış
@@ -70,7 +71,7 @@ export default function Layout({ user, path, children }) {
       <footer className="app-footer">
         <div className="app-footer__inner">
           <p>
-            © 2026 {CONFERENCE.ad} ({CONFERENCE.kisaAd}) · BMB315 Web Programlama dönem ödevi · Ön yüz aşaması
+            © 2026 {CONFERENCE.ad} ({CONFERENCE.kisaAd}) · BMB315 Web Programlama dönem ödevi
           </p>
         </div>
       </footer>

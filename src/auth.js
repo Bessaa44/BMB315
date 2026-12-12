@@ -1,8 +1,8 @@
-// Sahte (mock) oturum yönetimi.
-// Gerçek kimlik doğrulama (JWT + ASP.NET Core Identity) backend aşamasında eklenecek.
-import { DEMO_USERS } from './data/mockData.js';
+// Oturum yönetimi: JWT, backend'in /api/auth/login ucundan alınır ve sessionStorage'da tutulur.
+import { api, setToken, setUnauthorizedHandler } from './api.js';
+import { navigate } from './router.js';
 
-const KEY = 'bmb315.oturum.v1';
+const KEY = 'bmb315.oturum.v2';
 let current = null;
 
 try {
@@ -16,25 +16,32 @@ export function getUser() {
   return current;
 }
 
-export function login(eposta, sifre) {
-  const found = DEMO_USERS.find((u) => u.eposta === eposta.trim().toLowerCase() && u.sifre === sifre);
-  if (!found) return null;
-
-  const { sifre: _gizli, ...safe } = found;
-  current = safe;
+export async function login(eposta, sifre) {
+  const sonuc = await api.post('/auth/login', { eposta: eposta.trim(), sifre });
+  setToken(sonuc.token);
+  current = sonuc.kullanici;
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(safe));
+    sessionStorage.setItem(KEY, JSON.stringify(current));
   } catch {
     /* depolama kapalı olabilir */
   }
-  return safe;
+  return current;
 }
 
 export function logout() {
   current = null;
+  setToken(null);
   try {
     sessionStorage.removeItem(KEY);
   } catch {
     /* depolama kapalı olabilir */
   }
 }
+
+// Token süresi dolduysa veya sunucu 401 döndürdüyse oturumu kapat
+setUnauthorizedHandler(() => {
+  if (!current) return;
+  logout();
+  navigate('/giris', { replace: true });
+  window.location.reload();
+});

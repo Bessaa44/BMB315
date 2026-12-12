@@ -1,0 +1,8 @@
+{
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Port=5432;Database=konferans;Username=konferans;Password=gelistirme_sifresi"
+  },
+  "Jwt": {
+    "Key": "en-az-32-karakterlik-gelistirme-anahtari-degistirin!"
+  }
+}

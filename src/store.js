@@ -1,57 +1,22 @@
-// Bildiri deposu: örnek veriyi tarayıcıda (localStorage) saklar.
-// Backend bağlandığında bu dosyadaki fonksiyonlar API çağrılarıyla değiştirilecek.
-import { SEED_PAPERS } from './data/mockData.js';
+// Bildiri verisi: backend REST API çağrıları (eski localStorage deposunun yerini aldı).
+import { api } from './api.js';
 
-const KEY = 'bmb315.bildiriler.v1';
-let cache = null;
-
-function read() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    /* depolama kapalı veya bozuk olabilir: örnek veriye dön */
-  }
-  return structuredClone(SEED_PAPERS);
+export function fetchPapers({ arama = '', durum = '', konu = '', sayfa = 1, boyut = 5 } = {}) {
+  const q = new URLSearchParams({ sayfa, boyut });
+  if (arama.trim()) q.set('arama', arama.trim());
+  if (durum) q.set('durum', durum);
+  if (konu) q.set('konu', konu);
+  return api.get(`/papers?${q}`);
 }
 
-function persist() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
-  } catch {
-    /* depolama kapalıysa veri yalnızca oturum boyunca bellekte kalır */
-  }
-}
+export const fetchPaper = (id) => api.get(`/papers/${id}`);
+export const createPaper = (data) => api.post('/papers', data);
+export const updatePaper = (id, data) => api.put(`/papers/${id}`, data);
+export const deletePaper = (id) => api.delete(`/papers/${id}`);
 
-export function getPapers() {
-  if (!cache) cache = read();
-  return cache;
-}
+export const changeStatus = (id, durum) => api.patch(`/papers/${id}/status`, { durum });
+export const assignReviewer = (id, hakemId) => api.post(`/papers/${id}/reviewers`, { hakemId });
+export const removeReviewer = (id, hakemId) => api.delete(`/papers/${id}/reviewers/${hakemId}`);
+export const addReview = (id, data) => api.post(`/papers/${id}/reviews`, data);
 
-export function getPaper(id) {
-  return getPapers().find((p) => p.id === id) ?? null;
-}
-
-// Yeni bildiri ekler veya mevcut bildiriyi (data.id varsa) günceller.
-export function savePaper(data) {
-  const list = getPapers();
-
-  if (data.id) {
-    cache = list.map((p) => (p.id === data.id ? { ...p, ...data } : p));
-    persist();
-    return getPaper(data.id);
-  }
-
-  const id = list.reduce((max, p) => Math.max(max, p.id), 0) + 1;
-  const created = {
-    hakemler: [],
-    degerlendirmeler: [],
-    ...data,
-    id,
-    durum: 'Gönderildi',
-    gonderimTarihi: new Date().toISOString(),
-  };
-  cache = [created, ...list];
-  persist();
-  return created;
-}
+export const fetchReviewers = () => api.get('/users?rol=hakem');

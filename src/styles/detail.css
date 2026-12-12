@@ -156,3 +156,41 @@
 .muted {
   color: var(--ink-soft);
 }
+
+/* Yönetici paneli ve hakem değerlendirme formu */
+.admin-panel {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.admin-panel .field {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.admin-panel__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-panel__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-panel__ok {
+  margin: 0;
+  color: #1b6a35;
+  font-weight: 600;
+}
+
+.review-form {
+  max-width: 36rem;
+}
