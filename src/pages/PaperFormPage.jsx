@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Field from '../components/Field.jsx';
-import { TRACKS } from '../data/mockData.js';
+import { TRACKS } from '../constants.js';
 import { navigate } from '../router.js';
-import { getPaper, savePaper } from '../store.js';
+import { createPaper, fetchPaper, updatePaper } from '../store.js';
+import useLoad from '../useLoad.js';
 import usePageTitle from '../usePageTitle.js';
 import '../styles/form.css';
 
@@ -103,15 +104,37 @@ function baslangicDegerleri(paper) {
   };
 }
 
+// Düzenleme modunda bildiriyi önce sunucudan yükler, sonra formu gösterir
 export default function PaperFormPage({ id }) {
   const duzenleme = id !== null && id !== undefined;
-  const paper = duzenleme ? getPaper(id) : null;
+  const { data: paper, hata, yukleniyor } = useLoad(() => (duzenleme ? fetchPaper(id) : Promise.resolve(null)), [id]);
 
   usePageTitle(duzenleme ? 'Bildiriyi düzenle' : 'Yeni bildiri');
+
+  if (yukleniyor) return <p role="status">Yükleniyor…</p>;
+
+  if (duzenleme && (hata || !paper)) {
+    return (
+      <section>
+        <h1>Bildiri açılamadı</h1>
+        <p>{hata?.status === 403 ? 'Bu bildiriyi düzenleme yetkiniz yok.' : 'Düzenlemek istediğiniz bildiri mevcut değil.'}</p>
+        <a className="btn btn--secondary" href="#/bildiriler">
+          Listeye dön
+        </a>
+      </section>
+    );
+  }
+
+  return <PaperForm paper={paper} duzenleme={duzenleme} />;
+}
+
+function PaperForm({ paper, duzenleme }) {
 
   const [degerler, setDegerler] = useState(() => baslangicDegerleri(paper));
   const [denendi, setDenendi] = useState(false);
   const [denemeSayisi, setDenemeSayisi] = useState(0);
+  const [sunucuHata, setSunucuHata] = useState('');
+  const [gonderiliyor, setGonderiliyor] = useState(false);
   const ozetRef = useRef(null);
 
   // Gönderim denendikten sonra hatalar anlık olarak yeniden hesaplanır
@@ -123,18 +146,6 @@ export default function PaperFormPage({ id }) {
     // yalnızca her gönderim denemesinde odaklan
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [denemeSayisi]);
-
-  if (duzenleme && !paper) {
-    return (
-      <section>
-        <h1>Bildiri bulunamadı</h1>
-        <p>Düzenlemek istediğiniz bildiri mevcut değil.</p>
-        <a className="btn btn--secondary" href="#/bildiriler">
-          Listeye dön
-        </a>
-      </section>
-    );
-  }
 
   const guncelle = (alan, deger) => setDegerler((d) => ({ ...d, [alan]: deger }));
 
@@ -168,15 +179,15 @@ export default function PaperFormPage({ id }) {
     }
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setSunucuHata('');
     setDenendi(true);
     setDenemeSayisi((n) => n + 1);
 
     if (Object.keys(dogrula(degerler)).length > 0) return;
 
-    const kaydedilen = savePaper({
-      id: paper?.id,
+    const veri = {
       baslik: degerler.baslik.trim(),
       ozet: degerler.ozet.trim(),
       anahtarKelimeler: anahtarKelimeleriAyir(degerler.anahtarKelimeler),
@@ -187,9 +198,18 @@ export default function PaperFormPage({ id }) {
         kurum: kurum.trim(),
       })),
       dosyaAdi: degerler.dosyaAdi,
-    });
+    };
 
-    navigate(`/bildiriler/${kaydedilen.id}`);
+    setGonderiliyor(true);
+    try {
+      const kaydedilen = duzenleme ? await updatePaper(paper.id, veri) : await createPaper(veri);
+      navigate(`/bildiriler/${kaydedilen.id}`);
+    } catch (err) {
+      // Sunucu tarafı doğrulama hataları (ve yetki/ağ hataları) kullanıcıya gösterilir
+      const ayrinti = err.hatalar ? ` ${Object.values(err.hatalar).join(' ')}` : '';
+      setSunucuHata(err.message + ayrinti);
+      setGonderiliyor(false);
+    }
   }
 
   const ozetUzunlugu = degerler.ozet.trim().length;
@@ -215,6 +235,12 @@ export default function PaperFormPage({ id }) {
       </header>
 
       <form className="paper-form" onSubmit={handleSubmit} noValidate>
+        {sunucuHata && (
+          <p className="form-alert" role="alert">
+            {sunucuHata}
+          </p>
+        )}
+
         {ozetListesi.length > 0 && (
           <div className="error-summary" role="alert" tabIndex={-1} ref={ozetRef}>
             <h2>Formda {ozetListesi.length} hata var</h2>
@@ -342,7 +368,7 @@ export default function PaperFormPage({ id }) {
             id="f-dosya"
             label="Bildiri dosyası (PDF)"
             required
-            hint={`En fazla ${MAKS_DOSYA_MB} MB. Dosya yükleme backend aşamasında bağlanacak; şimdilik yalnızca dosya adı kaydedilir.`}
+            hint={`En fazla ${MAKS_DOSYA_MB} MB. Dosya içeriği henüz sunucuya yüklenmez; yalnızca dosya adı kaydedilir.`}
             error={hatalar.dosya}
           >
             {(p) => <input {...p} type="file" accept="application/pdf,.pdf" onChange={dosyaSecildi} />}
@@ -377,8 +403,8 @@ export default function PaperFormPage({ id }) {
         </fieldset>
 
         <div className="form-actions">
-          <button type="submit" className="btn btn--primary">
-            {duzenleme ? 'Değişiklikleri kaydet' : 'Bildiriyi gönder'}
+          <button type="submit" className="btn btn--primary" disabled={gonderiliyor}>
+            {gonderiliyor ? 'Kaydediliyor…' : duzenleme ? 'Değişiklikleri kaydet' : 'Bildiriyi gönder'}
           </button>
           <a className="btn btn--secondary" href={duzenleme ? `#/bildiriler/${paper.id}` : '#/bildiriler'}>
             Vazgeç

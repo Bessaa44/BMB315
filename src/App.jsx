@@ -12,7 +12,8 @@ function getRedirect(path, route, user) {
   if (path === '/') return user ? '/bildiriler' : '/giris';
   if (!user && route.name !== 'giris') return '/giris';
   if (user && route.name === 'giris') return '/bildiriler';
-  if (user && user.rol !== 'yazar' && (route.name === 'yeni' || route.name === 'duzenle')) return '/bildiriler';
+  if (user && user.rol !== 'yazar' && route.name === 'yeni') return '/bildiriler';
+  if (user && user.rol === 'hakem' && route.name === 'duzenle') return '/bildiriler';
   return null;
 }
 
