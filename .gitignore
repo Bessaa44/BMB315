@@ -28,3 +28,6 @@ Thumbs.db
 
 # Teslim paketleri
 *.zip
+
+# Yerel ayar dosyası (bağlantı dizesi ve JWT anahtarı içerir)
+appsettings.Development.json
