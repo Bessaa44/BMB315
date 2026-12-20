@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: konferans
       POSTGRES_USER: konferans
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-gelistirme_sifresi}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD tanımlı değil: .env.example dosyasını .env olarak kopyalayın}
     ports:
       - "5432:5432"
     volumes:
