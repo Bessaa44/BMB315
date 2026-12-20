@@ -19,6 +19,7 @@ public class TokenService(IConfiguration config)
             new Claim("name", user.FullName),
             new Claim("email", user.Email),
             new Claim("role", user.Role),
+            new Claim("jti", Guid.NewGuid().ToString()), // her token benzersiz kimlik taşır
         };
 
         var token = new JwtSecurityToken(

@@ -1,6 +1,7 @@
 using KonferansApi.Data;
 using KonferansApi.Dtos;
 using KonferansApi.Models;
+using KonferansApi.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -245,6 +246,7 @@ public class PapersController(AppDbContext db) : ApiControllerBase
         if (string.IsNullOrWhiteSpace(input.Oneri) || !Recommendations.All.Contains(input.Oneri))
             errors["oneri"] = "Öneri Kabul, Revizyon veya Red olmalı.";
         if (yorum.Length < 10 || yorum.Length > 2000) errors["yorum"] = "Yorum 10-2000 karakter olmalı.";
+        else if (!InputRules.IsSafeText(yorum)) errors["yorum"] = InputRules.UnsafeTextMessage;
         if (errors.Count > 0) return Invalid(errors);
 
         if (await db.Reviews.AnyAsync(r => r.PaperId == id && r.ReviewerId == uid))
@@ -346,13 +348,16 @@ public class PapersController(AppDbContext db) : ApiControllerBase
 
         var baslik = input.Baslik?.Trim() ?? "";
         if (baslik.Length < 10 || baslik.Length > 200) errors["baslik"] = "Başlık 10-200 karakter olmalı.";
+        else if (!InputRules.IsSafeText(baslik)) errors["baslik"] = InputRules.UnsafeTextMessage;
 
         var ozet = input.Ozet?.Trim() ?? "";
         if (ozet.Length < 100 || ozet.Length > 1500) errors["ozet"] = "Özet 100-1500 karakter olmalı.";
+        else if (!InputRules.IsSafeText(ozet)) errors["ozet"] = InputRules.UnsafeTextMessage;
 
         var kelimeler = CleanKeywords(input.AnahtarKelimeler);
         if (kelimeler.Count < 3 || kelimeler.Count > 6 || kelimeler.Any(k => k.Length > 50))
             errors["anahtarKelimeler"] = "3-6 arasında anahtar kelime girin (her biri en fazla 50 karakter).";
+        else if (kelimeler.Any(k => !InputRules.IsSafeText(k))) errors["anahtarKelimeler"] = InputRules.UnsafeTextMessage;
 
         if (string.IsNullOrWhiteSpace(input.Konu) || !Tracks.All.Contains(input.Konu))
             errors["konu"] = "Geçerli bir konu alanı seçin.";
@@ -371,14 +376,18 @@ public class PapersController(AppDbContext db) : ApiControllerBase
                 var eposta = y.Eposta?.Trim() ?? "";
                 var kurum = y.Kurum?.Trim() ?? "";
                 if (ad.Length < 2 || ad.Length > 100) errors[$"yazarlar[{i}].ad"] = "Ad soyad 2-100 karakter olmalı.";
+                else if (!InputRules.IsSafeText(ad)) errors[$"yazarlar[{i}].ad"] = InputRules.UnsafeTextMessage;
                 if (eposta.Length > 200 || !EmailRegex.IsMatch(eposta)) errors[$"yazarlar[{i}].eposta"] = "Geçerli e-posta girin.";
                 if (kurum.Length < 2 || kurum.Length > 150) errors[$"yazarlar[{i}].kurum"] = "Kurum 2-150 karakter olmalı.";
+                else if (!InputRules.IsSafeText(kurum)) errors[$"yazarlar[{i}].kurum"] = InputRules.UnsafeTextMessage;
             }
         }
 
         var dosya = input.DosyaAdi?.Trim() ?? "";
         if (dosya.Length == 0 || dosya.Length > 255 || !dosya.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
             errors["dosyaAdi"] = "Dosya adı .pdf ile bitmeli.";
+        else if (!InputRules.IsPlainFileName(dosya) || !InputRules.IsSafeText(dosya))
+            errors["dosyaAdi"] = "Dosya adı yol ayırıcı (/ \\ ..), HTML etiketi veya kontrol karakteri içeremez.";
 
         return errors;
     }

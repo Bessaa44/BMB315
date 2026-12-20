@@ -1,9 +1,11 @@
 using KonferansApi.Data;
 using KonferansApi.Dtos;
 using KonferansApi.Models;
+using KonferansApi.Security;
 using KonferansApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace KonferansApi.Controllers;
@@ -12,7 +14,15 @@ namespace KonferansApi.Controllers;
 [Route("api/auth")]
 public class AuthController(AppDbContext db, TokenService tokens) : ApiControllerBase
 {
+    private const int BcryptWorkFactor = 12;
+
+    // Kullanıcı bulunamadığında da bir bcrypt doğrulaması yapılır; böylece yanıt süresinden hesabın
+    // var olup olmadığı anlaşılamaz (kullanıcı numaralandırma / zamanlama saldırısı).
+    private static readonly string DummyHash = BCrypt.Net.BCrypt.HashPassword("zamanlama-korumasi", BcryptWorkFactor);
+
     /// <summary>Yeni hesap açar (yalnızca yazar veya hakem; yönetici hesabı dışarıdan açılamaz).</summary>
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<ActionResult<AuthResultDto>> Register(RegisterDto input)
     {
@@ -24,8 +34,9 @@ public class AuthController(AppDbContext db, TokenService tokens) : ApiControlle
 
         if (ad.Length < 2 || ad.Length > 100) errors["ad"] = "Ad soyad 2-100 karakter olmalı.";
         if (eposta.Length > 200 || !EmailRegex.IsMatch(eposta)) errors["eposta"] = "Geçerli bir e-posta adresi girin.";
-        if (sifre.Length < 8 || sifre.Length > 72 || !sifre.Any(char.IsLetter) || !sifre.Any(char.IsDigit))
-            errors["sifre"] = "Şifre 8-72 karakter olmalı ve en az bir harf ile bir rakam içermeli.";
+        if (!InputRules.IsSafeText(ad)) errors["ad"] = InputRules.UnsafeTextMessage;
+        if (sifre.Length < 8 || !InputRules.FitsBcrypt(sifre) || !sifre.Any(char.IsLetter) || !sifre.Any(char.IsDigit))
+            errors["sifre"] = "Şifre en az 8 karakter olmalı, en fazla 72 bayt (yaklaşık 70 karakter) uzunlukta olmalı ve en az bir harf ile bir rakam içermeli.";
         if (rol != Roles.Author && rol != Roles.Reviewer) errors["rol"] = "Rol 'yazar' veya 'hakem' olmalı.";
         if (errors.Count > 0) return Invalid(errors);
 
@@ -36,16 +47,26 @@ public class AuthController(AppDbContext db, TokenService tokens) : ApiControlle
         {
             FullName = ad,
             Email = eposta,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(sifre),
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(sifre, BcryptWorkFactor),
             Role = rol,
         };
         db.Users.Add(user);
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Aynı e-posta ile eş zamanlı iki kayıt: veritabanındaki UNIQUE kısıtı ikincisini reddeder
+            return Error(StatusCodes.Status409Conflict, "Bu e-posta adresiyle kayıtlı bir hesap var.");
+        }
 
         var result = new AuthResultDto(tokens.Create(user), ToDto(user));
         return Created("/api/auth/me", result);
     }
 
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<ActionResult<AuthResultDto>> Login(LoginDto input)
     {
@@ -54,7 +75,9 @@ public class AuthController(AppDbContext db, TokenService tokens) : ApiControlle
             return Invalid(new() { ["eposta"] = "E-posta ve şifre zorunludur." });
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == eposta);
-        if (user is null || !BCrypt.Net.BCrypt.Verify(input.Sifre, user.PasswordHash))
+        var sifreDogru = BCrypt.Net.BCrypt.Verify(
+            input.Sifre.Length > 200 ? "" : input.Sifre, user?.PasswordHash ?? DummyHash);
+        if (user is null || !sifreDogru || input.Sifre.Length > 200)
             return Error(StatusCodes.Status401Unauthorized, "E-posta veya şifre hatalı.");
 
         return Ok(new AuthResultDto(tokens.Create(user), ToDto(user)));
