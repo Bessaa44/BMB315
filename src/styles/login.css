@@ -112,3 +112,14 @@
   font-size: 0.85rem;
   word-break: break-all;
 }
+
+.login__switch {
+  margin: 1.25rem 0 0;
+  font-size: 0.95rem;
+}
+
+.password-rules {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted, #5b6472);
+}

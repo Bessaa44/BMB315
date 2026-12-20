@@ -61,7 +61,7 @@ export async function request(method, path, body) {
 
   if (!res.ok) {
     // Süresi dolmuş / geçersiz oturum: giriş ekranına dön (giriş denemesinin kendisi hariç)
-    if (res.status === 401 && !path.startsWith('/auth/login')) onUnauthorized();
+    if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) onUnauthorized();
     throw new ApiError(res.status, data?.mesaj ?? 'Beklenmeyen bir hata oluştu.', data?.hatalar ?? null);
   }
   return data;

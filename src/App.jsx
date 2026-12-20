@@ -4,14 +4,15 @@ import LoginPage from './pages/LoginPage.jsx';
 import PaperDetailPage from './pages/PaperDetailPage.jsx';
 import PaperFormPage from './pages/PaperFormPage.jsx';
 import PaperListPage from './pages/PaperListPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
 import { getUser } from './auth.js';
 import { matchRoute, navigate, useHashPath } from './router.js';
 
 // Oturum ve role göre yönlendirme kuralları
 function getRedirect(path, route, user) {
   if (path === '/') return user ? '/bildiriler' : '/giris';
-  if (!user && route.name !== 'giris') return '/giris';
-  if (user && route.name === 'giris') return '/bildiriler';
+  if (!user && route.name !== 'giris' && route.name !== 'kayit') return '/giris';
+  if (user && (route.name === 'giris' || route.name === 'kayit')) return '/bildiriler';
   if (user && user.rol !== 'yazar' && route.name === 'yeni') return '/bildiriler';
   if (user && user.rol === 'hakem' && route.name === 'duzenle') return '/bildiriler';
   return null;
@@ -21,6 +22,8 @@ function renderPage(route) {
   switch (route.name) {
     case 'giris':
       return <LoginPage />;
+    case 'kayit':
+      return <RegisterPage />;
     case 'liste':
       return <PaperListPage />;
     case 'detay':

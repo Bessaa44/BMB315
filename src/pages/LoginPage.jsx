@@ -111,6 +111,10 @@ export default function LoginPage() {
           </button>
         </form>
 
+        <p className="login__switch">
+          Hesabınız yok mu? <a href="#/kayit">Kayıt olun</a>
+        </p>
+
         <aside className="demo-box" aria-labelledby="demo-baslik">
           <h3 id="demo-baslik">Örnek kullanıcılar (demo)</h3>
           <ul>

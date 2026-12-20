@@ -18,6 +18,16 @@ export function getUser() {
 
 export async function login(eposta, sifre) {
   const sonuc = await api.post('/auth/login', { eposta: eposta.trim(), sifre });
+  return startSession(sonuc);
+}
+
+// Yeni hesap açar ve doğrudan oturum başlatır (yönetici rolü dışarıdan açılamaz)
+export async function register({ ad, eposta, sifre, rol }) {
+  const sonuc = await api.post('/auth/register', { ad: ad.trim(), eposta: eposta.trim(), sifre, rol });
+  return startSession(sonuc);
+}
+
+function startSession(sonuc) {
   setToken(sonuc.token);
   current = sonuc.kullanici;
   try {

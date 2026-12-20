@@ -1,5 +1,5 @@
 // Küçük hash tabanlı yönlendirici (ek bağımlılık gerektirmez).
-// Adresler: #/giris, #/bildiriler, #/bildiriler/yeni, #/bildiriler/3, #/bildiriler/3/duzenle
+// Adresler: #/giris, #/kayit, #/bildiriler, #/bildiriler/yeni, #/bildiriler/3, #/bildiriler/3/duzenle
 import { useEffect, useState } from 'react';
 
 function currentPath() {
@@ -30,6 +30,7 @@ export function navigate(path, { replace = false } = {}) {
 
 const ROUTES = [
   { name: 'giris', pattern: /^\/giris$/ },
+  { name: 'kayit', pattern: /^\/kayit$/ },
   { name: 'liste', pattern: /^\/bildiriler$/ },
   { name: 'yeni', pattern: /^\/bildiriler\/yeni$/ },
   { name: 'duzenle', pattern: /^\/bildiriler\/(\d+)\/duzenle$/ },
