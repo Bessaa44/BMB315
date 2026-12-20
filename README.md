@@ -17,7 +17,8 @@
 - [x] Ön yüz: 4 ekran, duyarlı tasarım (React)
 - [x] REST API: 13 uç nokta, doğru durum kodları (200, 201, 204, 400, 401, 403, 404, 409)
 - [x] Veritabanı: 5 tablo, yabancı anahtarlar, şema betiği (`database/schema.sql`)
-- [x] Kimlik doğrulama: kayıt/giriş, bcrypt, JWT, 3 rol (yazar / hakem / yonetici)
+- [x] Kimlik doğrulama: kayıt/giriş ekranları ve uçları, bcrypt, JWT, 3 rol (yazar / hakem / yonetici), rol bazlı yetkilendirme
+- [x] Güvenlik: EF Core parametreli sorgular, sunucu tarafı doğrulama, XSS önlemleri, hız sınırı, güvenlik başlıkları, gizli bilgiler `.env` / `appsettings.Development.json` içinde
 - [ ] Testler
 - [ ] Ek özellik: Socket.io ile canlı bildirim
 
@@ -38,11 +39,13 @@
 Gereksinimler: **.NET 8 SDK**, **Node.js 20.19+** ve npm, **Docker** (veya yerel PostgreSQL).
 
 ```bash
-# 1. Veritabanını başlat (şema ilk açılışta database/schema.sql ile oluşur)
+# 1. Gizli bilgi dosyasını oluştur (git'e alınmaz), veritabanını başlat
+#    (şema ilk açılışta database/schema.sql ile oluşur)
+cp .env.example .env          # DB_PASSWORD değerini isterseniz değiştirin
 docker compose up -d
 #    Docker kullanmıyorsanız: createdb konferans && psql -d konferans -f database/schema.sql
 
-# 2. API ayar dosyasını oluştur (git'e alınmaz) ve gerekirse bağlantı bilgisini düzenle
+# 2. API ayar dosyasını oluştur (git'e alınmaz); bağlantı dizesindeki Password, .env içindeki DB_PASSWORD ile aynı olmalı
 cp backend/KonferansApi/appsettings.Development.json.example backend/KonferansApi/appsettings.Development.json
 
 # 3. API'yi çalıştır -> http://localhost:5080 (Swagger: http://localhost:5080/swagger)
@@ -57,7 +60,7 @@ npm run dev
 
 Ön yüz, `/api` isteklerini Vite proxy'si ile `http://localhost:5080` adresine yönlendirir (`vite.config.js`).
 
-> Veritabanı şifresi (`docker-compose.yml`) ve JWT anahtarı yalnızca **geliştirme** içindir. Gerçek ortamda ortam değişkenleri ile verilmelidir (`ConnectionStrings__Default`, `Jwt__Key`).
+> Gizli bilgiler (veritabanı şifresi, JWT anahtarı) kaynak koda ve depoya yazılmaz: `.env` ve `appsettings.Development.json` `.gitignore` içindedir; depoda yalnızca örnek dosyalar (`.env.example`, `appsettings.Development.json.example`) bulunur. Gerçek ortamda ortam değişkenleri kullanılır (`ConnectionStrings__Default`, `Jwt__Key`). Geliştirme amaçlı JWT anahtarı üretim ortamında uygulamayı başlatmaz.
 
 Üretim derlemesi: `npm run build` (çıktı `dist/`, depoya alınmaz).
 
@@ -79,8 +82,8 @@ Tüm uçlar `/api` altındadır; giriş ve kayıt dışındakiler `Authorization
 
 | Metot | Adres | Rol | Başarılı | Hata kodları |
 |---|---|---|---|---|
-| POST | `/api/auth/register` | herkes | 201 | 400, 409 |
-| POST | `/api/auth/login` | herkes | 200 | 400, 401 |
+| POST | `/api/auth/register` | herkes | 201 | 400, 409, 429 |
+| POST | `/api/auth/login` | herkes | 200 | 400, 401, 429 |
 | GET | `/api/auth/me` | giriş yapmış | 200 | 401 |
 | GET | `/api/papers?arama=&durum=&konu=&sayfa=&boyut=` | giriş yapmış (rolüne göre kapsam) | 200 | 400, 401 |
 | GET | `/api/papers/{id}` | görmeye yetkili | 200 | 401, 403, 404 |
@@ -110,11 +113,42 @@ papers ────────────┬──< paper_authors.paper_id    
 
 Tablolar: `users`, `papers`, `paper_authors`, `paper_reviewers`, `reviews`. Bildiri silinince yazarlar, atamalar ve değerlendirmeler `ON DELETE CASCADE` ile silinir; bir hakem aynı bildiriyi yalnızca bir kez değerlendirebilir (`UNIQUE (paper_id, reviewer_id)`).
 
+## Kimlik doğrulama ve yetkilendirme
+
+- **Kayıt / giriş:** `POST /api/auth/register` ve `POST /api/auth/login`; ön yüzde `#/kayit` ve `#/giris` ekranları. Kayıtta yalnızca `yazar` veya `hakem` rolü seçilebilir; **yönetici hesabı dışarıdan açılamaz** (yalnızca veritabanı / seed ile tanımlanır).
+- **Şifre:** bcrypt ile hash'lenir (iş faktörü 12), düz metin hiçbir yerde saklanmaz veya günlüğe yazılmaz. Politika: en az 8 karakter, en az bir harf ve bir rakam; bcrypt yalnızca ilk 72 **bayt**ı okuduğundan üst sınır bayt olarak denetlenir (Türkçe karakterler 2 bayt tutar).
+- **Oturum:** Giriş/kayıt yanıtında imzalı **JWT** (HS256; `sub`, `name`, `email`, `role`, `jti`; geçerlilik 120 dk) döner. İstemci bunu `Authorization: Bearer` başlığıyla gönderir; süre dolarsa API 401 döner ve ön yüz kullanıcıyı giriş ekranına yönlendirir. Sunucu yalnızca belirtilen yayıncı, hedef kitle, imza ve süreyi kabul eder.
+- **Roller (3):** `yazar`, `hakem`, `yonetici`. Yetki kontrolü sunucuda yapılır (`[Authorize(Roles = ...)]` + sahiplik / atama denetimi); ön yüzdeki gizleme/yönlendirmeler yalnızca kullanım kolaylığıdır.
+- **Varsayılan kapalı politika:** `[AllowAnonymous]` olmayan her uç oturum ister (yalnızca kayıt ve giriş açıktır).
+- **Giriş güvenliği:** hatalı e-posta ve hatalı şifre aynı mesajı ve aynı yanıt süresini verir (kullanıcı numaralandırma / zamanlama saldırısına karşı, olmayan hesap için de sahte bcrypt doğrulaması yapılır). Kayıt/giriş uçlarında IP başına dakikada 10 istek sınırı vardır (aşılırsa `429`; `RateLimit:AuthPerMinute` ile değişir).
+
+| Rol | Kayıt ekranından seçilebilir mi? | Yetkileri |
+|---|---|---|
+| Yazar | Evet | Kendi bildirilerini ekler/düzenler/siler |
+| Hakem | Evet | Atanan bildirileri görür, değerlendirme gönderir |
+| Yönetici | Hayır | Tüm bildirileri yönetir, durum değiştirir, hakem atar |
+
+## Güvenlik önlemleri
+
+| Tehdit | Önlem | Yer |
+|---|---|---|
+| SQL Injection | Tüm sorgular EF Core / LINQ ile **parametreli**; ham SQL yok. Arama metnindeki `%`, `_`, `\` karakterleri `ILIKE` için kaçışlanır | `PapersController.List` |
+| Geçersiz / kötü niyetli girdi | **Sunucu tarafı doğrulama**: uzunluk, biçim, izinli değer listeleri (durum, konu, öneri, rol), sayı aralıkları; `boyut` en fazla 50. Bozuk JSON da aynı hata biçimiyle `400` döner | `Validate(...)`, `Program.cs` |
+| XSS | Çıktı kodlama: React tüm metni otomatik kodlar, projede `dangerouslySetInnerHTML` / `innerHTML` **kullanılmaz**. İkinci hat: sunucu HTML etiketi, `javascript:` ve kontrol karakteri içeren metni reddeder (`InputRules`); üretim derlemesine **Content-Security-Policy** (`script-src 'self'`) eklenir | `Security/InputRules.cs`, `vite.config.js` |
+| Kaba kuvvet | Kayıt/giriş uçlarında hız sınırı (429) | `Program.cs` |
+| Yetki aşımı (IDOR) | Her uçta rol + sahiplik denetimi; başkasının bildirisi `403`, yazar karar öncesi değerlendirmeleri göremez | `PapersController` |
+| Gizli bilgi sızıntısı | `.env`, `appsettings.Development.json` git dışı; JWT anahtarı kodda yok; üretimde hata ayrıntısı döndürülmez (genel `500` mesajı); Swagger yalnızca geliştirmede | `Program.cs`, `.gitignore` |
+| Tarayıcı tabanlı saldırılar | API yanıtlarında `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store`; üretimde HSTS + HTTPS yönlendirme + API için CSP; CORS yalnızca tanımlı kaynaklara açık | `Program.cs` |
+| Aşırı büyük istek | İstek gövdesi en fazla 256 KB | `Program.cs` |
+
+**Bilinen sınırlar:** JWT `sessionStorage` içinde tutulur (sekme kapanınca silinir); bu, XSS olursa token'ın okunabileceği anlamına gelir; bu yüzden yukarıdaki XSS önlemleri birlikte uygulanmıştır. Hız sınırı bellek içidir (tek sunucu örneği için); ters vekil arkasında gerçek istemci IP'si için `ForwardedHeaders` yapılandırılmalıdır.
+
 ## Ekranlar
 
 | Ekran | Adres | Açıklama |
 |---|---|---|
 | 1. Giriş | `#/giris` | E-posta/şifre formu, şifre göster-gizle, hata mesajları |
+| 1b. Kayıt | `#/kayit` | Ad, e-posta, şifre (tekrarlı), hesap türü (yazar / hakem); sunucu hataları alanların altında gösterilir |
 | 2. Bildiri listesi | `#/bildiriler` | Özet kartları, arama, durum ve konu filtresi, tablo |
 | 3. Bildiri detayı | `#/bildiriler/:id` | Özet, anahtar kelimeler, yazarlar, hakem değerlendirmeleri, durum özeti |
 | 4. Ekleme / düzenleme | `#/bildiriler/yeni`, `#/bildiriler/:id/duzenle` | Doğrulamalı form, dinamik yazar satırları, PDF seçimi |
@@ -170,11 +204,13 @@ Tablolar: `users`, `papers`, `paper_authors`, `paper_reviewers`, `reviews`. Bild
 ├── package.json
 ├── vite.config.js               # /api proxy ayarı
 ├── docker-compose.yml           # PostgreSQL (geliştirme)
+├── .env.example                 # gizli bilgi şablonu (.env git'e alınmaz)
 ├── database/schema.sql          # veritabanı şema betiği
 ├── backend/KonferansApi/        # ASP.NET Core Web API
 │   ├── Controllers/             # Auth, Papers, Users
 │   ├── Data/                    # AppDbContext, DbSeeder, seed-papers.json
 │   ├── Models/ Dtos/ Services/  # varlıklar, istek/yanıt modelleri, JWT servisi
+│   ├── Security/                # InputRules (girdi güvenliği kuralları)
 │   └── Program.cs
 ├── docs/ekran-goruntuleri/      # README görselleri
 └── src/
@@ -190,7 +226,7 @@ Tablolar: `users`, `papers`, `paper_authors`, `paper_reviewers`, `reviews`. Bild
     ├── utils.js
     ├── usePageTitle.js
     ├── components/              # Layout, Field, StatusBadge
-    ├── pages/                   # LoginPage, PaperListPage, PaperDetailPage, PaperFormPage
+    ├── pages/                   # LoginPage, RegisterPage, PaperListPage, PaperDetailPage, PaperFormPage
     └── styles/                  # base, layout, components, login, list, detail, form, responsive
 ```
 
@@ -198,4 +234,4 @@ Tablolar: `users`, `papers`, `paper_authors`, `paper_reviewers`, `reviews`. Bild
 
 Bu projenin ön yüz aşamasının kodu (React bileşenleri, CSS, örnek veri ve bu README) **Claude (Anthropic)** yapay zekâ asistanı yardımıyla hazırlanmıştır. Asistan, tarayıcıda otomatik bir test akışı çalıştırarak ekranların açıldığını, filtrelerin, form doğrulamalarının ve rol yönlendirmelerinin çalıştığını ve mobil görünümde yatay taşma olmadığını denetlemiştir. Ekran görüntüleri bu çalışan arayüzden alınmıştır.
 
-Backend (ASP.NET Core API, EF Core modeli, SQL şeması), ön yüzün API'ye bağlanması ve bu README'nin güncellenen bölümleri de **Claude (Anthropic)** yardımıyla yazılmıştır. Üretilen kod bu ortamda .NET SDK bulunmadığı için derlenip çalıştırılamamıştır; ön yüz paketlenerek sözdizimi denetlenmiştir. Testler ve Socket.io canlı bildirim bölümleri eklendiğinde bu bölüm güncellenecektir.
+Backend (ASP.NET Core API, EF Core modeli, SQL şeması), ön yüzün API'ye bağlanması ve bu README'nin güncellenen bölümleri de **Claude (Anthropic)** yardımıyla yazılmıştır. Kimlik doğrulama ekranı/uçlarındaki iyileştirmeler (kayıt ekranı, hız sınırı, zamanlama koruması, `InputRules`) ve güvenlik başlıkları da **Claude (Anthropic)** yardımıyla eklenmiştir. Üretilen backend kodu, yapay zekâ ortamında .NET SDK bulunmadığı için orada derlenip çalıştırılamamıştır (ön yüz `npm run build` ile derlenerek denenmiştir); teslimden önce `dotnet run` ile derlenip denenmesi gerekir. Testler ve Socket.io canlı bildirim bölümleri eklendiğinde bu bölüm güncellenecektir.
