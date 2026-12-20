@@ -199,3 +199,6 @@ Tablolar: `users`, `papers`, `paper_authors`, `paper_reviewers`, `reviews`. Bild
 Bu projenin ön yüz aşamasının kodu (React bileşenleri, CSS, örnek veri ve bu README) **Claude (Anthropic)** yapay zekâ asistanı yardımıyla hazırlanmıştır. Asistan, tarayıcıda otomatik bir test akışı çalıştırarak ekranların açıldığını, filtrelerin, form doğrulamalarının ve rol yönlendirmelerinin çalıştığını ve mobil görünümde yatay taşma olmadığını denetlemiştir. Ekran görüntüleri bu çalışan arayüzden alınmıştır.
 
 Backend (ASP.NET Core API, EF Core modeli, SQL şeması), ön yüzün API'ye bağlanması ve bu README'nin güncellenen bölümleri de **Claude (Anthropic)** yardımıyla yazılmıştır. Üretilen kod bu ortamda .NET SDK bulunmadığı için derlenip çalıştırılamamıştır; ön yüz paketlenerek sözdizimi denetlenmiştir. Testler ve Socket.io canlı bildirim bölümleri eklendiğinde bu bölüm güncellenecektir.
+
+## Teslim Kontrolu
+- Commit >= 20
