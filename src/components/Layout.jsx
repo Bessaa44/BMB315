@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import Notifications from './Notifications.jsx';
 import { CONFERENCE } from '../config.js';
 import { logout } from '../auth.js';
 import { navigate } from '../router.js';
@@ -63,6 +64,8 @@ export default function Layout({ user, path, children }) {
           )}
         </div>
       </header>
+
+      {user && <Notifications />}
 
       <main id="icerik" className="app-main" ref={mainRef} tabIndex={-1}>
         {children}

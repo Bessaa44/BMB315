@@ -13,6 +13,7 @@ import {
   removeReviewer,
 } from '../store.js';
 import useLoad from '../useLoad.js';
+import useLiveRefresh from '../useLiveRefresh.js';
 import usePageTitle from '../usePageTitle.js';
 import { averageScore, formatDate } from '../utils.js';
 import '../styles/detail.css';
@@ -20,6 +21,7 @@ import '../styles/detail.css';
 export default function PaperDetailPage({ id }) {
   const user = getUser();
   const { data: paper, hata, yukleniyor, yenile } = useLoad(() => fetchPaper(id), [id]);
+  useLiveRefresh(yenile);
 
   usePageTitle(paper ? paper.baslik : 'Bildiri');
 
@@ -199,6 +201,7 @@ export default function PaperDetailPage({ id }) {
 // Yönetici: durum değiştirme ve hakem atama / kaldırma
 function AdminPanel({ paper, onChanged }) {
   const [durum, setDurum] = useState(paper.durum);
+  useEffect(() => setDurum(paper.durum), [paper.durum]); // canlı güncellemede seçimi eşitle
   const [hakemler, setHakemler] = useState([]);
   const [secilen, setSecilen] = useState('');
   const [mesaj, setMesaj] = useState('');

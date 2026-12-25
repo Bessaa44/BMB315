@@ -4,6 +4,7 @@ import { getUser } from '../auth.js';
 import { STATUSES, TRACKS } from '../constants.js';
 import { fetchPapers } from '../store.js';
 import useLoad from '../useLoad.js';
+import useLiveRefresh from '../useLiveRefresh.js';
 import usePageTitle from '../usePageTitle.js';
 import { formatDate } from '../utils.js';
 import '../styles/list.css';
@@ -34,6 +35,7 @@ export default function PaperListPage() {
     () => fetchPapers({ arama: aramaSorgu, durum, konu, sayfa, boyut: BOYUT }),
     [aramaSorgu, durum, konu, sayfa],
   );
+  useLiveRefresh(yenile);
 
   const sayilar = data?.durumSayilari ?? {};
   const toplamBildiri = Object.values(sayilar).reduce((a, b) => a + b, 0);

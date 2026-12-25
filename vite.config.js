@@ -25,7 +25,10 @@ export default defineConfig({
   plugins: [react(), cspPlugin],
   server: {
     port: 5173,
-    // /api isteklerini ASP.NET Core API'ye yönlendir (CORS gerekmez)
-    proxy: { '/api': 'http://localhost:5080' },
+    // /api istekleri ASP.NET Core API'ye, /socket.io bildirim servisine gider (CORS gerekmez)
+    proxy: {
+      '/api': 'http://localhost:5080',
+      '/socket.io': { target: 'http://127.0.0.1:3001', ws: true },
+    },
   },
 });
