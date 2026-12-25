@@ -4,5 +4,9 @@
   },
   "Jwt": {
     "Key": "en-az-32-karakterlik-gelistirme-anahtari-degistirin!"
+  },
+  "Realtime": {
+    "Url": "http://127.0.0.1:3001",
+    "Secret": "degistirin-servisler-arasi-sir"
   }
 }

@@ -31,6 +31,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddHttpClient<Notifier>(c => c.Timeout = TimeSpan.FromSeconds(2));
 
 builder.Services
     .AddControllers()

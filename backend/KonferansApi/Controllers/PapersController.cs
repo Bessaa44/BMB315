@@ -2,6 +2,7 @@ using KonferansApi.Data;
 using KonferansApi.Dtos;
 using KonferansApi.Models;
 using KonferansApi.Security;
+using KonferansApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace KonferansApi.Controllers;
 [ApiController]
 [Route("api/papers")]
 [Authorize]
-public class PapersController(AppDbContext db) : ApiControllerBase
+public class PapersController(AppDbContext db, Notifier notifier) : ApiControllerBase
 {
     // ---------------------------------------------------------------- Liste
 
@@ -104,6 +105,7 @@ public class PapersController(AppDbContext db) : ApiControllerBase
         await db.SaveChangesAsync();
 
         var created = await LoadFull(paper.Id, track: false);
+        await notifier.SendAsync("paper:submitted", created!, Recipients(created!));
         return CreatedAtAction(nameof(Get), new { id = paper.Id }, ToDto(created!));
     }
 
@@ -131,6 +133,8 @@ public class PapersController(AppDbContext db) : ApiControllerBase
         paper.Track = input.Konu!;
         paper.FileName = input.DosyaAdi!.Trim();
 
+        var oldStatus = paper.Status;
+
         // Revizyon istenen bildiri düzeltilip kaydedilince yeniden incelemeye alınır
         if (paper.Status == Statuses.RevisionRequested) paper.Status = Statuses.UnderReview;
 
@@ -143,6 +147,7 @@ public class PapersController(AppDbContext db) : ApiControllerBase
         await db.SaveChangesAsync();
 
         var updated = await LoadFull(id, track: false);
+        await NotifyIfStatusChanged(oldStatus, updated!);
         return Ok(ToDto(updated!));
     }
 
@@ -178,10 +183,12 @@ public class PapersController(AppDbContext db) : ApiControllerBase
         var paper = await db.Papers.FirstOrDefaultAsync(p => p.Id == id);
         if (paper is null) return Error(StatusCodes.Status404NotFound, "Bildiri bulunamadı.");
 
+        var oldStatus = paper.Status;
         paper.Status = input.Durum;
         await db.SaveChangesAsync();
 
         var updated = await LoadFull(id, track: false);
+        await NotifyIfStatusChanged(oldStatus, updated!);
         return Ok(ToDto(updated!));
     }
 
@@ -204,11 +211,13 @@ public class PapersController(AppDbContext db) : ApiControllerBase
         if (paper.SubmittedById == reviewer.Id)
             return Invalid(new() { ["hakemId"] = "Hakem kendi bildirisine atanamaz." });
 
+        var oldStatus = paper.Status;
         db.PaperReviewers.Add(new PaperReviewer { PaperId = paper.Id, ReviewerId = reviewer.Id });
         if (paper.Status == Statuses.Submitted) paper.Status = Statuses.UnderReview;
         await db.SaveChangesAsync();
 
         var updated = await LoadFull(id, track: false);
+        await NotifyIfStatusChanged(oldStatus, updated!);
         return CreatedAtAction(nameof(Get), new { id }, ToDto(updated!));
     }
 
@@ -264,6 +273,9 @@ public class PapersController(AppDbContext db) : ApiControllerBase
         db.Reviews.Add(review);
         await db.SaveChangesAsync();
 
+        // Yalnızca yöneticiye: yazar karar öncesi değerlendirmeden haberdar edilmez
+        await notifier.SendAsync("paper:reviewed", paper, Array.Empty<int>());
+
         var name = User.FindFirst("name")!.Value;
         var dto = new ReviewDto(review.Id, uid, name, review.Score, review.Recommendation, review.Comment, review.CreatedAt);
         return CreatedAtAction(nameof(Get), new { id }, dto);
@@ -283,6 +295,15 @@ public class PapersController(AppDbContext db) : ApiControllerBase
             _ => q.Where(p => p.SubmittedById == uid),
         };
     }
+
+    /// <summary>Bildirimi alacak kullanıcılar: gönderen yazar ve atanmış hakemler (yöneticileri servis ekler).</summary>
+    private static IEnumerable<int> Recipients(Paper p) =>
+        p.Reviewers.Select(r => r.ReviewerId).Append(p.SubmittedById);
+
+    private Task NotifyIfStatusChanged(string oldStatus, Paper paper) =>
+        paper.Status == oldStatus
+            ? Task.CompletedTask
+            : notifier.SendAsync("paper:status_changed", paper, Recipients(paper));
 
     private bool CanView(Paper paper) => CurrentRole switch
     {
