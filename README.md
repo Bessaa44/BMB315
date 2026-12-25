@@ -19,8 +19,8 @@
 - [x] Veritabanı: 5 tablo, yabancı anahtarlar, şema betiği (`database/schema.sql`)
 - [x] Kimlik doğrulama: kayıt/giriş ekranları ve uçları, bcrypt, JWT, 3 rol (yazar / hakem / yonetici), rol bazlı yetkilendirme
 - [x] Güvenlik: EF Core parametreli sorgular, sunucu tarafı doğrulama, XSS önlemleri, hız sınırı, güvenlik başlıkları, gizli bilgiler `.env` / `appsettings.Development.json` içinde
-- [ ] Testler
-- [ ] Ek özellik: Socket.io ile canlı bildirim
+- [x] Testler: 7 Jest testi (bildirim servisi) ve xUnit testleri (girdi güvenliği, JWT)
+- [x] Ek özellik: Socket.io ile canlı bildirim
 
 ## Kullanılan teknolojiler
 
@@ -30,13 +30,15 @@
 - **Hash tabanlı küçük yönlendirici** (`src/router.js`): ek bağımlılık gerektirmez
 - **ASP.NET Core 8 Web API** + **Entity Framework Core 8** (Npgsql, snake_case adlandırma)
 - **PostgreSQL 16** (Docker ile)
+- **Socket.io 4** (küçük bir Node.js servisi, `realtime/`) ile canlı bildirim
+- **Jest** ve **xUnit** ile otomatik test
 - **JWT** (Bearer) + **BCrypt.Net** ile şifre hash'leme
 - **Swagger UI** (geliştirme ortamında API denemek için)
 - **Git** ile sürüm kontrolü
 
 ## Kurulum ve çalıştırma
 
-Gereksinimler: **.NET 8 SDK**, **Node.js 20.19+** ve npm, **Docker** (veya yerel PostgreSQL).
+Gereksinimler: **.NET 8 SDK**, **Node.js 22+** ve npm, **Docker** (veya yerel PostgreSQL).
 
 ```bash
 # 1. Gizli bilgi dosyasını oluştur (git'e alınmaz), veritabanını başlat
@@ -53,7 +55,13 @@ cd backend/KonferansApi
 dotnet run
 # İlk çalıştırmada (Development) örnek kullanıcılar ve bildiriler otomatik eklenir.
 
-# 4. Başka bir terminalde ön yüzü çalıştır -> http://localhost:5173
+# 4. Başka bir terminalde bildirim servisini çalıştır -> http://localhost:3001
+#    (.env içindeki JWT_KEY ve REALTIME_SECRET, appsettings.Development.json ile aynı olmalı)
+cd realtime
+npm install
+npm start
+
+# 5. Başka bir terminalde ön yüzü çalıştır -> http://localhost:5173
 npm install
 npm run dev
 ```
@@ -61,6 +69,25 @@ npm run dev
 Ön yüz, `/api` isteklerini Vite proxy'si ile `http://localhost:5080` adresine yönlendirir (`vite.config.js`).
 
 > Gizli bilgiler (veritabanı şifresi, JWT anahtarı) kaynak koda ve depoya yazılmaz: `.env` ve `appsettings.Development.json` `.gitignore` içindedir; depoda yalnızca örnek dosyalar (`.env.example`, `appsettings.Development.json.example`) bulunur. Gerçek ortamda ortam değişkenleri kullanılır (`ConnectionStrings__Default`, `Jwt__Key`). Geliştirme amaçlı JWT anahtarı üretim ortamında uygulamayı başlatmaz.
+
+## Canlı bildirim (Socket.io)
+
+ASP.NET Core API, bir kayıt değiştiğinde olayı `realtime/` servisine `POST /events` ile (ortak sır başlığıyla) iletir. Servis, JWT ile doğrulanmış Socket.io bağlantılarına olayı anlık gönderir; ekranda bildirim kutusu çıkar ve liste/detay kendiliğinden yenilenir.
+
+| Olay | Ne zaman | Kime |
+|---|---|---|
+| `paper:submitted` | yeni bildiri | yönetici, gönderen yazar |
+| `paper:status_changed` | durum değişikliği | yönetici, gönderen yazar, atanmış hakemler |
+| `paper:reviewed` | yeni değerlendirme | yalnızca yönetici |
+
+Denemek için: iki ayrı sekmede yazar ve yönetici olarak giriş yapın, yazar sekmesinden bildiri ekleyin.
+
+## Testler
+
+```bash
+cd realtime && npm install && npm test          # Jest: Socket.io yetkilendirme ve iletim
+dotnet test backend/KonferansApi.Tests          # xUnit: girdi güvenliği ve JWT
+```
 
 Üretim derlemesi: `npm run build` (çıktı `dist/`, depoya alınmaz).
 
@@ -206,6 +233,8 @@ Tablolar: `users`, `papers`, `paper_authors`, `paper_reviewers`, `reviews`. Bild
 ├── docker-compose.yml           # PostgreSQL (geliştirme)
 ├── .env.example                 # gizli bilgi şablonu (.env git'e alınmaz)
 ├── database/schema.sql          # veritabanı şema betiği
+├── realtime/                    # Socket.io bildirim servisi ve Jest testleri
+├── backend/KonferansApi.Tests/  # xUnit testleri
 ├── backend/KonferansApi/        # ASP.NET Core Web API
 │   ├── Controllers/             # Auth, Papers, Users
 │   ├── Data/                    # AppDbContext, DbSeeder, seed-papers.json
@@ -234,4 +263,4 @@ Tablolar: `users`, `papers`, `paper_authors`, `paper_reviewers`, `reviews`. Bild
 
 Bu projenin ön yüz aşamasının kodu (React bileşenleri, CSS, örnek veri ve bu README) **Claude (Anthropic)** yapay zekâ asistanı yardımıyla hazırlanmıştır. Asistan, tarayıcıda otomatik bir test akışı çalıştırarak ekranların açıldığını, filtrelerin, form doğrulamalarının ve rol yönlendirmelerinin çalıştığını ve mobil görünümde yatay taşma olmadığını denetlemiştir. Ekran görüntüleri bu çalışan arayüzden alınmıştır.
 
-Backend (ASP.NET Core API, EF Core modeli, SQL şeması), ön yüzün API'ye bağlanması ve bu README'nin güncellenen bölümleri de **Claude (Anthropic)** yardımıyla yazılmıştır. Kimlik doğrulama ekranı/uçlarındaki iyileştirmeler (kayıt ekranı, hız sınırı, zamanlama koruması, `InputRules`) ve güvenlik başlıkları da **Claude (Anthropic)** yardımıyla eklenmiştir. Üretilen backend kodu, yapay zekâ ortamında .NET SDK bulunmadığı için orada derlenip çalıştırılamamıştır (ön yüz `npm run build` ile derlenerek denenmiştir); teslimden önce `dotnet run` ile derlenip denenmesi gerekir. Testler ve Socket.io canlı bildirim bölümleri eklendiğinde bu bölüm güncellenecektir.
+Backend (ASP.NET Core API, EF Core modeli, SQL şeması), ön yüzün API'ye bağlanması ve bu README'nin güncellenen bölümleri de **Claude (Anthropic)** yardımıyla yazılmıştır. Kimlik doğrulama ekranı/uçlarındaki iyileştirmeler (kayıt ekranı, hız sınırı, zamanlama koruması, `InputRules`) ve güvenlik başlıkları da **Claude (Anthropic)** yardımıyla eklenmiştir. Üretilen backend kodu, yapay zekâ ortamında .NET SDK bulunmadığı için orada derlenip çalıştırılamamıştır (ön yüz `npm run build` ile derlenerek denenmiştir); teslimden önce `dotnet run` ile derlenip denenmesi gerekir. Socket.io bildirim servisi, API bağlantısı, Jest/xUnit testleri ve GitHub dalı ile yerel geliştirmenin birleştirilmesi de **Claude (Anthropic)** yardımıyla yapılmıştır. Jest testleri yapay zekâ ortamında çalıştırılıp geçmiştir; C# kodu ve xUnit testleri orada derlenememiştir.
